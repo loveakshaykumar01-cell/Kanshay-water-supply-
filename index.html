@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0284c7" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Kanshay Water" />
+  <title>Kanshay Water Supply - Howrah</title>
+
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230284c7'/%3E%3Cpath d='M50 18C50 18 24 47 24 63C24 77.36 35.64 89 50 89C64.36 89 76 77.36 76 63C76 47 50 18 50 18Z' fill='%23e0f2fe'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230284c7'/%3E%3Cpath d='M50 18C50 18 24 47 24 63C24 77.36 35.64 89 50 89C64.36 89 76 77.36 76 63C76 47 50 18 50 18Z' fill='%23e0f2fe'/%3E%3C/svg%3E" />
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #f0f9ff; color: #1e293b; padding-bottom: 75px; }
+    .container { max-width: 460px; margin: 0 auto; min-height: 100vh; }
+    header { background: #0284c7; color: #fff; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 10; box-shadow: 0 2px 6px rgba(0,0,0,0.12); }
+    header h1 { margin: 0; font-size: 18px; }
+    header p { margin: 2px 0 0; font-size: 11px; color: #e0f2fe; }
+    .btn-mode { background: #fff; color: #0369a1; border: none; padding: 7px 14px; border-radius: 20px; font-weight: bold; font-size: 12px; cursor: pointer; }
+    .card { background: #fff; margin: 14px; padding: 16px; border-radius: 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); border: 1px solid #e0f2fe; }
+    h2, h3 { margin: 0 0 8px; font-size: 17px; }
+    p.sub { font-size: 12px; color: #64748b; margin: 0 0 12px; }
+    input, textarea { width: 100%; padding: 11px 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 14px; margin-bottom: 10px; outline: none; }
+    button.btn { width: 100%; padding: 12px; border: none; border-radius: 10px; font-size: 15px; font-weight: bold; color: #fff; cursor: pointer; }
+    .btn-blue { background: #0284c7; }
+    .btn-green { background: #059669; }
+    .btn-dark { background: #1e293b; font-size: 13px; padding: 10px; }
+    .btn-small { padding: 6px 10px; font-size: 12px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; }
+    .msg { display: none; margin: 12px 14px 0; background: #059669; color: #fff; padding: 10px; border-radius: 10px; text-align: center; font-size: 13px; font-weight: bold; }
+    .qty-box { display: flex; justify-content: space-between; align-items: center; background: #f0f9ff; padding: 10px 12px; border-radius: 10px; margin-bottom: 10px; }
+    .qty-controls { display: flex; align-items: center; gap: 12px; }
+    .qty-btn { width: 34px; height: 34px; border-radius: 8px; border: none; font-size: 18px; font-weight: bold; cursor: pointer; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px; }
+    .stat-box { background: #fff; padding: 12px 8px; border-radius: 12px; text-align: center; border: 1px solid #e0f2fe; }
+    .stat-box span { display: block; font-size: 11px; color: #64748b; }
+    .stat-box b { font-size: 18px; color: #0369a1; }
+    .item { border: 1px solid #e2e8f0; padding: 10px; border-radius: 10px; margin-bottom: 8px; font-size: 12px; }
+    .row { display: flex; justify-content: space-between; align-items: center; }
+    footer { position: fixed; bottom: 0; left: 0; right: 0; max-width: 460px; margin: 0 auto; background: #fff; padding: 10px; display: flex; gap: 10px; border-top: 1px solid #e2e8f0; }
+    footer a { flex: 1; text-align: center; text-decoration: none; color: #fff; padding: 11px; border-radius: 10px; font-weight: bold; font-size: 14px; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>💧 Kanshay Water Supply</h1>
+        <p>20L Jar Home Delivery • Salkia, Howrah</p>
+      </div>
+      <button id="modeBtn" class="btn-mode" onclick="toggleMode()">Admin</button>
+    </header>
+
+    <div id="msgBox" class="msg"></div>
+
+    <!-- CUSTOMER LOGIN -->
+    <div id="custLoginCard" class="card">
+      <h2>ग्राहक लॉगिन</h2>
+      <p class="sub">ऑर्डर करने के लिए बस अपना 10 अंकों का मोबाइल नंबर डालें (कोई OTP नहीं)।</p>
+      <input type="tel" id="phoneInput" maxlength="10" placeholder="10 अंकों का मोबाइल नंबर" />
+      <button class="btn btn-blue" onclick="customerLogin()">आगे बढ़ें</button>
+    </div>
+
+    <!-- CUSTOMER DASHBOARD -->
+    <div id="custDash" class="hidden">
+      <div class="card">
+        <div class="row" style="margin-bottom:10px;">
+          <b id="showPhone" style="font-size:13px; color:#0369a1;"></b>
+          <button class="btn-small" style="background:#fee2e2; color:#dc2626;" onclick="customerLogout()">नंबर बदलें</button>
+        </div>
+        <input type="text" id="custName" placeholder="आपका पूरा नाम" />
+        <textarea id="custAddress" rows="2" placeholder="हावड़ा का पूरा पता (गली, मकान नं)"></textarea>
+        <button class="btn btn-dark" onclick="saveProfile()">नाम व पता सेव करें</button>
+      </div>
+
+      <div class="card">
+        <div class="row" style="margin-bottom:10px;">
+          <h3 style="margin:0;">20L पानी जार ऑर्डर करें</h3>
+          <b id="showRate" style="color:#059669; font-size:14px;">₹40 / जार</b>
+        </div>
+        <div class="qty-box">
+          <b style="font-size:13px;">कितने जार चाहिए?</b>
+          <div class="qty-controls">
+            <button class="qty-btn" style="background:#fff;" onclick="changeQty(-1)">-</button>
+            <b id="qtyVal" style="font-size:18px;">1</b>
+            <button class="qty-btn" style="background:#0284c7; color:#fff;" onclick="changeQty(1)">+</button>
+          </div>
+        </div>
+        <input type="text" id="orderNote" placeholder="कोई खास निर्देश (जैसे: शाम को लाना)" />
+        <div class="row" style="margin-bottom:12px; font-size:14px; font-weight:bold;">
+          <span>कुल बिल (मुफ़्त डिलीवरी):</span>
+          <span id="totalBill" style="color:#0369a1; font-size:16px;">₹40</span>
+        </div>
+        <button class="btn btn-green" onclick="placeOrder()">ऑर्डर कन्फर्म करें</button>
+      </div>
+    </div>
+
+    <!-- ADMIN LOGIN -->
+    <div id="adminLoginCard" class="card hidden">
+      <h2>Admin लॉगिन</h2>
+      <input type="password" id="pinInput" placeholder="Admin PIN डालें" />
+      <button class="btn btn-blue" onclick="adminLogin()">डैशबोर्ड खोलें</button>
+    </div>
+
+    <!-- ADMIN DASHBOARD -->
+    <div id="adminDash" class="hidden">
+      <div class="stats">
+        <div class="stat-box"><span>कुल ऑर्डर</span><b id="statOrders">0</b></div>
+        <div class="stat-box"><span>पेंडिंग</span><b id="statPending" style="color:#d97706;">0</b></div>
+        <div class="stat-box"><span>कमाई</span><b id="statRev" style="color:#059669;">₹0</b></div>
+      </div>
+
+      <div class="card">
+        <h3>ग्राहक जोड़ें / रेट बदलें</h3>
+        <input type="tel" id="admPhone" maxlength="10" placeholder="ग्राहक का 10 अंकों का नंबर" />
+        <input type="text" id="admName" placeholder="नाम (ऐच्छिक)" />
+        <input type="text" id="admAddr" placeholder="पता (ऐच्छिक)" />
+        <div style="display:flex; gap:8px;">
+          <input type="number" id="admRate" value="40" placeholder="नया रेट (₹)" style="margin:0;" />
+          <button class="btn btn-blue" style="margin:0;" onclick="adminSaveCustomer()">सेव करें</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>ताज़ा ऑर्डर (<span id="orderCount">0</span>)</h3>
+        <div id="ordersList"><p class="sub">लोड हो रहा है...</p></div>
+      </div>
+
+      <div class="card">
+        <h3>सभी ग्राहक (<span id="custCount">0</span>)</h3>
+        <div id="customersList"><p class="sub">लोड हो रहा है...</p></div>
+      </div>
+    </div>
+
+    <footer>
+      <a href="tel:+916289201835" style="background:#0284c7;">📞 Call करें</a>
+      <a href="https://wa.me/918017572435?text=Hello%20Kanshay%20Water%20Supply" target="_blank" style="background:#059669;">💬 WhatsApp</a>
+    </footer>
+  </div>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyAlhFdiHDJZPoED0jWqTqB_hxe4551-lPA",
+      authDomain: "kanshay-water-1c017.firebaseapp.com",
+      projectId: "kanshay-water-1c017",
+      storageBucket: "kanshay-water-1c017.firebasestorage.app",
+      messagingSenderId: "408135386688",
+      appId: "1:408135386688:web:9fde8ac080a20bdb1d01a5",
+      measurementId: "G-ZJ43GZQXYT"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    const ADMIN_PIN = "1234";
+    const DEFAULT_RATE = 40;
+    let currentMode = "customer";
+    let adminAuthed = false;
+    let currentPhone = localStorage.getItem("kws_phone") || "";
+    let currentRate = DEFAULT_RATE;
+    let currentQty = 1;
+    let custUnsub = null;
+
+    function showMsg(text) {
+      const box = document.getElementById("msgBox");
+      box.innerText = text;
+      box.style.display = "block";
+      setTimeout(() => { box.style.display = "none"; }, 4000);
+    }
+
+    function updateUI() {
+      document.getElementById("custLoginCard").classList.add("hidden");
+      document.getElementById("custDash").classList.add("hidden");
+      document.getElementById("adminLoginCard").classList.add("hidden");
+      document.getElementById("adminDash").classList.add("hidden");
+      document.getElementById("modeBtn").innerText = currentMode === "customer" ? "Admin" : "Customer";
+
+      if (currentMode === "customer") {
+        if (currentPhone) {
+          document.getElementById("custDash").classList.remove("hidden");
+          document.getElementById("showPhone").innerText = "मोबाइल: " + currentPhone;
+        } else {
+          document.getElementById("custLoginCard").classList.remove("hidden");
+        }
+      } else {
+        if (adminAuthed) {
+          document.getElementById("adminDash").classList.remove("hidden");
+        } else {
+          document.getElementById("adminLoginCard").classList.remove("hidden");
+        }
+      }
+    }
+
+    function toggleMode() {
+      currentMode = currentMode === "customer" ? "admin" : "customer";
+      updateUI();
+    }
+
+    function listenCustomer(phone) {
+      if (custUnsub) custUnsub();
+      custUnsub = db.collection("customers").doc(phone).onSnapshot((doc) => {
+        if (doc.exists) {
+          const d = doc.data();
+          document.getElementById("custName").value = d.name || "";
+          document.getElementById("custAddress").value = d.address || "";
+          currentRate = Number(d.rate) || DEFAULT_RATE;
+        } else {
+          currentRate = DEFAULT_RATE;
+        }
+        updateBill();
+      });
+    }
+
+    function updateBill() {
+      document.getElementById("showRate").innerText = "₹" + currentRate + " / जार";
+      document.getElementById("qtyVal").innerText = currentQty;
+      document.getElementById("totalBill").innerText = "₹" + (currentRate * currentQty);
+    }
+
+    function changeQty(delta) {
+      currentQty = Math.max(1, currentQty + delta);
+      updateBill();
+    }
+
+    async function customerLogin() {
+      const clean = document.getElementById("phoneInput").value.replace(/\D/g, "");
+      if (clean.length !== 10) return showMsg("सही 10 अंकों का मोबाइल नंबर डालें।");
+      try {
+        const ref = db.collection("customers").doc(clean);
+        const doc = await ref.get();
+        if (!doc.exists) {
+          await ref.set({ phone: clean, name: "", address: "", rate: DEFAULT_RATE, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+        }
+        currentPhone = clean;
+        localStorage.setItem("kws_phone", clean);
+        listenCustomer(clean);
+        updateUI();
+      } catch (e) {
+        showMsg("डेटाबेस से जुड़ने में दिक्कत हुई।");
+      }
+    }
+
+    function customerLogout() {
+      localStorage.removeItem("kws_phone");
+      currentPhone = "";
+      if (custUnsub) custUnsub();
+      updateUI();
+    }
+
+    async function saveProfile() {
+      const name = document.getElementById("custName").value.trim();
+      const address = document.getElementById("custAddress").value.trim();
+      if (!name || !address) return showMsg("नाम और पता दोनों भरें।");
+      await db.collection("customers").doc(currentPhone).set({ phone: currentPhone, name, address, rate: currentRate }, { merge: true });
+      showMsg("आपका नाम और पता सेव हो गया!");
+    }
+
+    async function placeOrder() {
+      const name = document.getElementById("custName").value.trim();
+      const address = document.getElementById("custAddress").value.trim();
+      const note = document.getElementById("orderNote").value.trim();
+      if (!name || !address) return showMsg("पहले ऊपर अपना नाम और पता सेव करें।");
+      await db.collection("orders").add({
+        phone: currentPhone, name, address, qty: currentQty, rate: currentRate,
+        total: currentRate * currentQty, note, status: "Pending",
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+      document.getElementById("orderNote").value = "";
+      showMsg("ऑर्डर कन्फर्म हो गया! (" + currentQty + " जार - ₹" + (currentRate * currentQty) + ")");
+    }
+
+    function adminLogin() {
+      if (document.getElementById("pinInput").value === ADMIN_PIN) {
+        adminAuthed = true;
+        document.getElementById("pinInput").value = "";
+        updateUI();
+        startAdminListeners();
+      } else {
+        showMsg("गलत एडमिन पिन!");
+      }
+    }
+
+    async function adminSaveCustomer() {
+      const phone = document.getElementById("admPhone").value.replace(/\D/g, "");
+      if (phone.length !== 10) return showMsg("10 अंकों का सही नंबर डालें।");
+      const name = document.getElementById("admName").value.trim() || "Customer";
+      const address = document.getElementById("admAddr").value.trim() || "Howrah";
+      const rate = Number(document.getElementById("admRate").value) || DEFAULT_RATE;
+      await db.collection("customers").doc(phone).set({ phone, name, address, rate }, { merge: true });
+      showMsg("ग्राहक " + phone + " का रेट ₹" + rate + " सेव हो गया!");
+      document.getElementById("admPhone").value = "";
+      document.getElementById("admName").value = "";
+      document.getElementById("admAddr").value = "";
+    }
+
+    function editCust(phone, name, addr, rate) {
+      document.getElementById("admPhone").value = phone;
+      document.getElementById("admName").value = name;
+      document.getElementById("admAddr").value = addr;
+      document.getElementById("admRate").value = rate;
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    async function markDelivered(id) {
+      await db.collection("orders").doc(id).update({ status: "Delivered" });
+    }
+
+    function startAdminListeners() {
+      db.collection("orders").orderBy("createdAt", "desc").limit(50).onSnapshot((snap) => {
+        let html = "", pending = 0, rev = 0;
+        snap.forEach((doc) => {
+          const o = doc.data();
+          if (o.status === "Pending") pending++;
+          if (o.status === "Delivered") rev += (o.total || 0);
+          html += `<div class="item">
+            <div class="row"><b>${o.name} (${o.qty} जार)</b><b style="color:#0369a1;">₹${o.total}</b></div>
+            <div style="margin:4px 0; color:#475569;">📞 ${o.phone} | 📍 ${o.address}</div>
+            ${o.note ? `<div style="color:#b45309; margin-bottom:4px;">📝 ${o.note}</div>` : ""}
+            <div class="row">
+              <span style="font-weight:bold; color:${o.status==='Delivered'?'#059669':'#d97706'};">${o.status}</span>
+              ${o.status !== 'Delivered' ? `<button class="btn-small" style="background:#059669; color:#fff;" onclick="markDelivered('${doc.id}')">डिलीवर हुआ ✓</button>` : ""}
+            </div>
+          </div>`;
+        });
+        document.getElementById("orderCount").innerText = snap.size;
+        document.getElementById("statOrders").innerText = snap.size;
+        document.getElementById("statPending").innerText = pending;
+        document.getElementById("statRev").innerText = "₹" + rev;
+        document.getElementById("ordersList").innerHTML = html || '<p class="sub">अभी कोई ऑर्डर नहीं आया है।</p>';
+      });
+
+      db.collection("customers").onSnapshot((snap) => {
+        let html = "";
+        snap.forEach((doc) => {
+          const c = doc.data();
+          html += `<div class="item row">
+            <div><b>${c.name || "बिना नाम"} — ${c.phone}</b><div style="color:#64748b;">${c.address || "पता नहीं"}</div></div>
+            <button class="btn-small" style="background:#e0f2fe; color:#0369a1;" onclick="editCust('${c.phone}','${(c.name||'').replace(/'/g,'')}','${(c.address||'').replace(/'/g,'')}',${c.rate||40})">₹${c.rate||40} Edit</button>
+          </div>`;
+        });
+        document.getElementById("custCount").innerText = snap.size;
+        document.getElementById("customersList").innerHTML = html || '<p class="sub">अभी कोई ग्राहक नहीं है।</p>';
+      });
+    }
+
+    if (currentPhone) listenCustomer(currentPhone);
+    updateUI();
+  </script>
+</body>
+</html>
